@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisis Kuat Tekan Beton</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="header">
+    <div class="header-content">
+        <div>
+            <h1>Analisis Kuat Tekan Beton</h1>
+            <p>Berdasarkan Umur Perawatan</p>
+        </div>
+        <div class="header-label">APLIKASI TEKNIK SIPIL</div>
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="welcome">
+        <h2>Dashboard Pengujian Beton</h2>
+        <p>
+            Aplikasi untuk menghitung, menyimpan, dan menganalisis
+            kuat tekan beton berdasarkan umur perawatan.
+        </p>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <p>Jumlah Sampel</p>
+            <h2>{{ stats.jumlah if stats else 0 }}</h2>
+            <span>Data pengujian</span>
+        </div>
+
+        <div class="stat-card">
+            <p>Rata-rata Kuat Tekan</p>
+            <h2>{{ "%.2f"|format(stats.rata) if stats else "0.00" }}</h2>
+            <span>MPa</span>
+        </div>
+
+        <div class="stat-card">
+            <p>Kuat Tekan Tertinggi</p>
+            <h2>{{ "%.2f"|format(stats.maks) if stats else "0.00" }}</h2>
+            <span>MPa</span>
+        </div>
+
+        <div class="stat-card">
+            <p>Kuat Tekan Terendah</p>
+            <h2>{{ "%.2f"|format(stats.min) if stats else "0.00" }}</h2>
+            <span>MPa</span>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <h2>Input Data Pengujian</h2>
+            <p>Masukkan data sampel beton yang telah diuji.</p>
+        </div>
+
+        <form action="{{ url_for('tambah') }}" method="POST">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Kode Sampel</label>
+                    <input type="text" name="kode"
+                           placeholder="Contoh: BETON-001" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Umur Perawatan (hari)</label>
+                    <input type="number" name="umur"
+                           min="0.01" step="any"
+                           placeholder="Contoh: 7" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Beban Tekan (kN)</label>
+                    <input type="number" name="beban"
+                           min="0.01" step="any"
+                           placeholder="Contoh: 400" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Hitung dan Simpan Data
+            </button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <h2>Pengelolaan Data</h2>
+            <p>Impor atau ekspor data pengujian menggunakan CSV.</p>
+        </div>
+
+        <div class="management-grid">
+            <a href="{{ url_for('export_csv') }}" class="btn btn-success">
+                Ekspor Data CSV
+            </a>
+
+            <form action="{{ url_for('import_csv') }}"
+                  method="POST" enctype="multipart/form-data"
+                  class="import-form">
+                <input type="file" name="file_csv"
+                       accept=".csv" required>
+                <button type="submit" class="btn btn-secondary">
+                    Impor CSV
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <h2>Tabel Hasil Pengujian</h2>
+            <p>Daftar data kuat tekan beton yang tersimpan dalam database.</p>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Kode Sampel</th>
+                        <th>Umur (Hari)</th>
+                        <th>Beban (kN)</th>
+                        <th>Kuat Tekan (MPa)</th>
+                        <th>Target (%)</th>
+                        <th>Keterangan</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ r.kode }}</td>
+                        <td>{{ "%.2f"|format(r.umur) }}</td>
+                        <td>{{ "%.2f"|format(r.beban_kN) }}</td>
+                        <td><strong>{{ "%.2f"|format(r.kuat_tekan) }}</strong></td>
+                        <td>{{ "%.2f"|format(r.persen) }}%</td>
+                        <td>
+                            <span class="status">{{ r.keterangan }}</span>
+                        </td>
+                        <td>
+                            <form action="{{ url_for('hapus', data_id=r.id) }}"
+                                  method="POST"
+                                  onsubmit="return confirm('Yakin ingin menghapus data ini?');">
+                                <button type="submit" class="btn-delete">
+                                    Hapus
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="empty">
+                            Belum ada data pengujian. Silakan masukkan data terlebih dahulu.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <h2>Grafik Kuat Tekan Beton</h2>
+            <p>Hubungan antara umur perawatan dan kuat tekan beton.</p>
+        </div>
+
+        {% if rows %}
+            <img src="{{ url_for('static', filename='grafik_kuat_tekan.png') }}"
+                 alt="Grafik kuat tekan beton"
+                 class="chart">
+        {% else %}
+            <div class="empty-chart">
+                Grafik akan muncul setelah data pengujian dimasukkan.
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel prediction">
+        <h2>Analisis Prediksi Umur 28 Hari</h2>
+
+        {% if prediksi is not none %}
+            <div class="prediction-value">
+                {{ "%.2f"|format(prediksi) }} MPa
+            </div>
+            <p>Estimasi kuat tekan berdasarkan regresi polinomial dari data pengujian.</p>
+        {% else %}
+            <p>
+                Prediksi belum tersedia. Masukkan minimal 3 data
+                dengan umur perawatan yang berbeda.
+            </p>
+        {% endif %}
+
+        <p class="target-note">
+            Target acuan program: {{ target }} MPa
+        </p>
+    </section>
+
+</main>
+
+<footer>
+    <p>© 2026 | Aplikasi Analisis Kuat Tekan Beton</p>
+    <p>Program Tugas Besar - Teknik Sipil</p>
+</footer>
+
+</body>
+</html>
