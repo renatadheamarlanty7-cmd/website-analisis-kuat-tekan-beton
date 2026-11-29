@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisis Kuat Tekan Beton</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header>
+    <h1>Analisis Kuat Tekan Beton</h1>
+    <p>Berdasarkan Umur Perawatan</p>
+</header>
+
+<main>
+    <section class="card">
+        <h2>Input Data Pengujian</h2>
+        <form action="{{ url_for('tambah') }}" method="POST">
+            <label>Kode Sampel</label>
+            <input type="text" name="kode" placeholder="Contoh: B-001" required>
+
+            <label>Umur Perawatan (hari)</label>
+            <input type="number" step="any" name="umur" required>
+
+            <label>Beban Tekan (kN)</label>
+            <input type="number" step="any" name="beban" required>
+
+            <button type="submit">Hitung dan Simpan</button>
+        </form>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="message {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% if stats %}
+    <section class="stats">
+        <div class="stat">
+            <h3>Jumlah Data</h3>
+            <p>{{ stats.jumlah }}</p>
+        </div>
+        <div class="stat">
+            <h3>Rata-rata</h3>
+            <p>{{ "%.2f"|format(stats.rata) }} MPa</p>
+        </div>
+        <div class="stat">
+            <h3>Tertinggi</h3>
+            <p>{{ "%.2f"|format(stats.maks) }} MPa</p>
+        </div>
+        <div class="stat">
+            <h3>Terendah</h3>
+            <p>{{ "%.2f"|format(stats.min) }} MPa</p>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="card">
+        <h2>Data Pengujian Beton</h2>
+        <a class="button" href="{{ url_for('export_csv') }}">Export CSV</a>
+
+        <form action="{{ url_for('import_csv') }}" method="POST" enctype="multipart/form-data">
+            <label>Import Data CSV</label>
+            <input type="file" name="file_csv" accept=".csv" required>
+            <button type="submit">Import CSV</button>
+        </form>
+
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Kode</th>
+                    <th>Umur</th>
+                    <th>Beban (kN)</th>
+                    <th>Kuat Tekan (MPa)</th>
+                    <th>Target (%)</th>
+                    <th>Keterangan</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ r.kode }}</td>
+                    <td>{{ r.umur }}</td>
+                    <td>{{ "%.2f"|format(r.beban_kN) }}</td>
+                    <td>{{ "%.2f"|format(r.kuat_tekan) }}</td>
+                    <td>{{ "%.2f"|format(r.persen) }}%</td>
+                    <td>{{ r.keterangan }}</td>
+                    <td>
+                        <form action="{{ url_for('hapus', data_id=r.id) }}" method="POST">
+                            <button class="delete" type="submit">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8">Belum ada data pengujian.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    {% if rows %}
+    <section class="card">
+        <h2>Grafik Kuat Tekan Beton</h2>
+        <img class="grafik"
+             src="{{ url_for('static', filename='grafik_kuat_tekan.png') }}"
+             alt="Grafik kuat tekan beton">
+        {% if prediksi is not none %}
+        <p><strong>Prediksi kuat tekan pada umur 28 hari:</strong>
+           {{ "%.2f"|format(prediksi) }} MPa</p>
+        {% endif %}
+        <p>Target kuat tekan: {{ target }} MPa</p>
+    </section>
+    {% endif %}
+</main>
+
+<footer>
+    <p>Website Tugas Besar | Analisis Kuat Tekan Beton</p>
+</footer>
+
+</body>
+</html>
